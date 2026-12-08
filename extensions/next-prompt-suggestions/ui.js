@@ -86,7 +86,7 @@ function render(state, force = false) {
         prompt.textContent = suggestion.prompt;
         const send = document.createElement("span");
         send.className = "send";
-        send.textContent = "Send this prompt";
+        send.textContent = "Send";
         button.append(title, prompt, send);
         const input = () => ({ id: suggestion.id, revision: latestState.revision });
         button.addEventListener("click", () => { void act("/api/select", input()); });
@@ -95,7 +95,8 @@ function render(state, force = false) {
         const edit = document.createElement("button");
         edit.type = "button";
         edit.className = "secondary";
-        edit.textContent = "Edit & send";
+        edit.textContent = "Edit";
+        edit.setAttribute("aria-label", "Edit & send");
         const copy = document.createElement("button");
         copy.type = "button";
         copy.className = "secondary";
@@ -128,13 +129,14 @@ function render(state, force = false) {
         label.append(textarea);
         const note = document.createElement("p");
         note.className = "editor-note";
-        note.textContent = "Up to 1500 characters. Draft clears when this card is replaced or the conversation changes.";
+        note.textContent = "1,500 characters max.";
         const editorActions = document.createElement("div");
         editorActions.className = "editor-actions";
         const submit = document.createElement("button");
         submit.type = "submit";
         submit.className = "primary";
-        submit.textContent = "Send edited prompt";
+        submit.textContent = "Send";
+        submit.setAttribute("aria-label", "Send edited prompt");
         const cancel = document.createElement("button");
         cancel.type = "button";
         cancel.className = "secondary";

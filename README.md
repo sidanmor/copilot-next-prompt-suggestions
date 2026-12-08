@@ -83,11 +83,15 @@ or regression-test plan without authorizing a code change.
 | Control | What happens |
 | --- | --- |
 | Click a card | Send its exact prompt once, using the session's normal mode, hooks, and permissions. |
-| Edit & send | Open an inline editor; send exactly your edited text, up to 1,500 characters. Cancel keeps the original card. |
+| Edit | Open an inline editor; Send submits exactly your edited text, up to 1,500 characters. Cancel keeps the original card. |
 | Copy | Copy the original prompt without sending or generating anything. |
 | More ideas | Request up to three additional ideas, keeping existing cards and drafts, with **six cards maximum**. |
 | Regenerate / Retry | Replace the current set using the same completed exchange, or retry a failed generation. |
-| Suggest after each answer | Turn automatic generation on/off for this session. |
+| Auto | Turn automatic generation on/off for this session. |
+
+The compact panel keeps prompts and actions visible. Expand **About suggestions**
+for usage information and help. The walkthrough video shows the original layout;
+the same actions remain available.
 
 More ideas asks the model for different next steps, not rewordings, and filters
 normalized duplicate prompt text. Semantic uniqueness is model-guided, not a

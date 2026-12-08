@@ -9,23 +9,27 @@
 </head>
 <body>
     <main>
-        <header><span class="eyebrow">KEEP THE CONVERSATION MOVING</span>
-            <h1>What comes next?</h1>
-            <p>Thoughtful follow-ups, grounded in the latest answer.</p>
+        <header>
+            <h1>Next prompts</h1>
+            <label class="setting" title="Suggest after each completed answer">
+                <input id="enabled" type="checkbox" checked aria-label="Auto: suggest after each answer"> Auto
+            </label>
         </header>
-        <label class="setting"><input id="enabled" type="checkbox" checked> Suggest after each answer</label>
         <div class="toolbar">
+            <button id="more-ideas" type="button" class="primary" disabled aria-describedby="generation-note">More ideas</button>
             <button id="regenerate" type="button" class="secondary" disabled aria-describedby="generation-note">Regenerate</button>
-            <button id="more-ideas" type="button" class="secondary" disabled aria-describedby="generation-note">More ideas</button>
-            <span id="generation-note">Each generation uses additional model usage.</span>
         </div>
         <p id="status" role="status" aria-live="polite">Connecting to this conversation...</p>
         <div id="suggestions"></div>
         <p id="error" role="alert" hidden></p>
-        <footer>Regenerate replaces cards. More ideas appends, up to six.<br>
-            Neither action sends a prompt or reruns the main agent.<br>
-            Send a card directly, or choose Edit &amp; send to adjust it first.<br>
-            Suggestions use your recent conversation and may be imperfect.</footer>
+        <details class="help">
+            <summary>About suggestions</summary>
+            <p id="generation-note">More ideas adds cards up to six. Regenerate replaces them.
+                Both consume additional Copilot usage; neither sends a prompt or reruns the main agent.</p>
+            <p>Click a card to send, or choose Edit to adjust it first.
+                Suggestions use your recent conversation and may be imperfect.
+                New conversation activity clears old cards and drafts.</p>
+        </details>
     </main>
 </body>
 </html>

@@ -10,42 +10,44 @@ body {
     color: var(--text-color-default, #1f2328);
     font: var(--text-body-medium, 14px)/1.5 var(--font-sans, system-ui, sans-serif);
 }
-main { max-width: 700px; padding: 28px 22px; margin: auto; }
-.eyebrow { font-size: 10px; font-weight: 650; letter-spacing: 1.5px; color: var(--text-color-muted, #636c76); }
-h1 { margin: 8px 0; font-size: 28px; line-height: 1.2; letter-spacing: -0.8px; }
-header p, footer, #status { color: var(--text-color-muted, #636c76); }
-header p { margin: 10px 0 24px; }
-.setting { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+main { max-width: 620px; padding: 20px 16px; margin: auto; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+h1 { margin: 0; font-size: 20px; line-height: 1.3; letter-spacing: -0.3px; }
+.setting { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-color-muted, #636c76); cursor: pointer; }
 input { accent-color: var(--true-color-blue, #0969da); }
-#status { margin: 24px 0 14px; font-size: 12px; }
+#status { margin: 14px 0 12px; color: var(--text-color-muted, #636c76); font-size: 12px; }
 #suggestions { display: grid; gap: 12px; }
-.toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-#generation-note, .editor-note { color: var(--text-color-muted, #636c76); font-size: 11px; }
+.toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.editor-note { color: var(--text-color-muted, #636c76); font-size: 12px; }
 .card {
-    width: 100%; border-radius: 12px; overflow: hidden;
+    width: 100%; min-width: 0; border-radius: 10px; overflow: hidden;
     border: 1px solid var(--border-color-default, #d0d7de);
     background: var(--background-color-default, #ffffff);
     transition: border-color 120ms;
 }
 .card:focus-within { border-color: var(--true-color-blue, #0969da); }
 button { font: inherit; cursor: pointer; }
-button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: -2px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: -2px; }
 button:disabled, textarea:disabled { opacity: 0.55; cursor: not-allowed; }
-.card-send { text-align: left; width: 100%; padding: 18px; border: 0; background: transparent; color: inherit; }
+.card-send { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; text-align: left; width: 100%; padding: 14px 14px 8px; border: 0; background: transparent; color: inherit; }
 .card-send:hover:not(:disabled) { background: var(--true-color-blue-muted, #0969da0a); }
-.secondary, .primary { border: 1px solid var(--border-color-default, #d0d7de); border-radius: 6px; padding: 6px 10px; font-size: 12px; color: inherit; background: transparent; }
-.primary { color: var(--true-color-blue, #0969da); }
-.card-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 0 18px 16px; }
-.copy-result { font-size: 11px; color: var(--text-color-muted, #636c76); }
-.editor { padding: 18px; }
+.secondary, .primary { min-height: 32px; border: 1px solid var(--border-color-default, #d0d7de); border-radius: 6px; padding: 6px 10px; font-size: 12px; color: inherit; background: transparent; }
+.secondary:hover:not(:disabled), .primary:hover:not(:disabled) { background: var(--true-color-blue-muted, #0969da0a); }
+.primary { color: var(--true-color-blue, #0969da); border-color: var(--true-color-blue, #0969da); }
+.card-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 0 6px 6px; }
+.card-actions .secondary { border-color: transparent; color: var(--text-color-muted, #636c76); }
+.card-actions .secondary:hover:not(:disabled) { color: var(--text-color-default, #1f2328); }
+.copy-result { margin-left: 6px; font-size: 12px; color: var(--text-color-muted, #636c76); }
+.editor { padding: 14px; }
 .editor label { display: block; font-size: 12px; font-weight: 600; }
 textarea { display: block; width: 100%; margin-top: 8px; padding: 10px; resize: vertical; font: inherit; font-weight: normal; color: inherit; background: var(--background-color-default, #ffffff); border: 1px solid var(--border-color-default, #d0d7de); border-radius: 6px; }
 .editor-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.card strong { display: block; font-size: 14px; margin-bottom: 8px; }
-.card .prompt { display: block; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; color: var(--text-color-muted, #636c76); }
-.card .send { display: block; margin-top: 16px; font-size: 11px; font-weight: 600; color: var(--true-color-blue, #0969da); }
+.card strong { grid-column: 1; grid-row: 1; font-size: 14px; overflow-wrap: anywhere; }
+.card .prompt { grid-column: 1 / -1; grid-row: 2; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; color: var(--text-color-muted, #636c76); }
+.card .send { grid-column: 2; grid-row: 1; align-self: center; font-size: 12px; font-weight: 500; color: var(--true-color-blue, #0969da); }
 #error { padding: 12px; border: 1px solid var(--true-color-red, #cf222e); border-radius: 8px; color: var(--true-color-red, #cf222e); font-size: 12px; }
-footer { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--border-color-default, #d0d7de); font-size: 11px; }
+.help { margin-top: 20px; padding-top: 8px; border-top: 1px solid var(--border-color-default, #d0d7de); color: var(--text-color-muted, #636c76); font-size: 12px; }
+.help summary { padding: 6px 0; cursor: pointer; }
 @media (prefers-color-scheme: dark) {
     :root:not([data-color-mode="light"]) {
         --background-color-default: #0d1117;
