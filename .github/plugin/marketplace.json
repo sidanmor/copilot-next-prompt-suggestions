@@ -1,0 +1,14 @@
+{
+  "name": "sidanmor-next-prompt-suggestions",
+  "owner": { "name": "sidanmor" },
+  "metadata": {
+    "description": "Next prompt suggestions for the GitHub Copilot app.",
+    "version": "1.0.0"
+  },
+  "plugins": [{
+    "name": "next-prompt-suggestions",
+    "description": "Useful follow-up prompts after completed answers, in an interactive canvas.",
+    "version": "1.0.0",
+    "source": "./"
+  }]
+}

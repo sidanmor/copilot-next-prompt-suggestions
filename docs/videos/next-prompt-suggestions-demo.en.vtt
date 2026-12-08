@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:00.050 --> 00:00:03.310
+Install Next prompt suggestions with the two commands shown here.
+
+00:00:03.310 --> 00:00:07.627
+Enable the plugin in the Copilot desktop app, then reload your session.
+
+00:00:08.080 --> 00:00:09.859
+Ask Copilot a normal question.
+
+00:00:09.859 --> 00:00:13.829
+After a completed answer, the canvas offers useful follow-ups.
+
+00:00:13.829 --> 00:00:17.347
+These caching suggestions preserve the planning-only boundary.
+
+00:00:17.814 --> 00:00:23.181
+More ideas appends alternatives without replacing existing cards, up to six.
+
+00:00:23.181 --> 00:00:27.451
+It uses a separate suggestion model and never reruns the main agent.
+
+00:00:27.908 --> 00:00:31.203
+Copy puts the exact prompt on your clipboard without sending it.
+
+00:00:31.666 --> 00:00:34.706
+Edit and send lets you refine a card first.
+
+00:00:34.706 --> 00:00:39.104
+Only clicking Send submits your edited prompt to this same conversation.
+
+00:00:39.552 --> 00:00:41.933
+Here is a login-bug planning example.
+
+00:00:41.933 --> 00:00:45.069
+Regenerate replaces the cards for the completed answer.
+
+00:00:45.069 --> 00:00:46.852
+It does not rerun Copilot.
+
+00:00:47.318 --> 00:00:51.643
+Zero suggestions is valid when no useful follow-up remains.
+
+00:00:51.643 --> 00:00:55.856
+Suggestions never send themselves, and normal permissions still apply.

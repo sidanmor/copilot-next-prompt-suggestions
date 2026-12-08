@@ -1,0 +1,11 @@
+{
+  "name": "next-prompt-suggestions",
+  "version": "1.0.0",
+  "description": "Contextual next-prompt cards after completed Copilot answers, with a click-to-send canvas, More ideas, editing, and copying.",
+  "author": { "name": "sidanmor", "url": "https://github.com/sidanmor" },
+  "homepage": "https://github.com/sidanmor/copilot-next-prompt-suggestions",
+  "repository": "https://github.com/sidanmor/copilot-next-prompt-suggestions",
+  "license": "MIT",
+  "keywords": ["copilot", "canvas", "next-prompt", "suggestions"],
+  "extensions": "extensions"
+}

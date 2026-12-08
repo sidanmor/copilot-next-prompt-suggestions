@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Next prompt suggestions</title>
+    <link rel="stylesheet" href="ui.css">
+    <script type="module" src="ui.js"></script>
+</head>
+<body>
+    <main>
+        <header><span class="eyebrow">KEEP THE CONVERSATION MOVING</span>
+            <h1>What comes next?</h1>
+            <p>Thoughtful follow-ups, grounded in the latest answer.</p>
+        </header>
+        <label class="setting"><input id="enabled" type="checkbox" checked> Suggest after each answer</label>
+        <div class="toolbar">
+            <button id="regenerate" type="button" class="secondary" disabled aria-describedby="generation-note">Regenerate</button>
+            <button id="more-ideas" type="button" class="secondary" disabled aria-describedby="generation-note">More ideas</button>
+            <span id="generation-note">Each generation uses additional model usage.</span>
+        </div>
+        <p id="status" role="status" aria-live="polite">Connecting to this conversation...</p>
+        <div id="suggestions"></div>
+        <p id="error" role="alert" hidden></p>
+        <footer>Regenerate replaces cards. More ideas appends, up to six.<br>
+            Neither action sends a prompt or reruns the main agent.<br>
+            Send a card directly, or choose Edit &amp; send to adjust it first.<br>
+            Suggestions use your recent conversation and may be imperfect.</footer>
+    </main>
+</body>
+</html>

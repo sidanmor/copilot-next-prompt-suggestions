@@ -1,0 +1,12 @@
+{
+  "name": "copilot-next-prompt-suggestions",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test extensions/next-prompt-suggestions/suggestions.test.mjs extensions/next-prompt-suggestions/server.test.mjs extensions/next-prompt-suggestions/runtime.test.mjs",
+    "check": "node --check extensions/next-prompt-suggestions/extension.mjs && node --check extensions/next-prompt-suggestions/generate.mjs && node --check extensions/next-prompt-suggestions/runtime.mjs && node --check extensions/next-prompt-suggestions/server.mjs && node --check extensions/next-prompt-suggestions/suggestions.mjs && node --check extensions/next-prompt-suggestions/ui.js && node --check scripts/demo-server.mjs"
+  }
+}
