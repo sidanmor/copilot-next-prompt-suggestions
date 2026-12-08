@@ -12,6 +12,9 @@ The enricher improves what you submit; this plugin suggests what you might ask
 
 ## Watch the usage video
 
+https://github.com/user-attachments/assets/fa0a0f9d-974e-4b9f-b707-c3a93b1fa28d
+
+**56-second walkthrough with Andrew narration and English captions.**
 [Watch or download the narrated walkthrough](docs/videos/next-prompt-suggestions-demo.mp4).
 [English captions](docs/videos/next-prompt-suggestions-demo.en.vtt).
 
