@@ -8,6 +8,13 @@ const answer = (content = "Choose between a bounded LRU cache and a shared cache
     ({ type: "assistant.message", data: { content, messageId: "answer", ...data } });
 const output = { suggestions: [{ label: "Compare options", prompt: "Compare the two caching options for this plan." }] };
 const idle = { type: "session.idle", data: { mode: "interactive" } };
+const turnEnd = { type: "assistant.turn_end", data: { turnId: "last-turn" } };
+const completedHistory = [
+    user("Plan a caching strategy.", { messageId: "request" }),
+    { type: "assistant.turn_start", data: { turnId: "last-turn", agentMode: "interactive" } },
+    answer(undefined, { originatingMessageId: "request", turnId: "last-turn", phase: "final_answer" }),
+    turnEnd,
+];
 const deferred = () => {
     let resolve;
     const promise = new Promise((done) => { resolve = done; });
@@ -19,6 +26,7 @@ function setup(overrides = {}) {
     const controller = new SuggestionController({
         sessionId: "test-conversation",
         readContext: async () => [user(), answer()],
+        readActivity: async () => ({ hasActiveWork: false, abortable: false, mode: "interactive" }),
         generate: async () => output,
         send: async (prompt) => { sent.push(prompt); return "submitted-message"; },
         notify: async (message) => { notices.push(message); },
@@ -27,7 +35,7 @@ function setup(overrides = {}) {
     return { controller, sent, notices };
 }
 async function finish(controller) {
-    controller.markNaturalStop();
+    await controller.markNaturalStop();
     await controller.observe(idle);
 }
 
@@ -43,6 +51,144 @@ test("generates only after a natural main-agent completion, once per turn", asyn
     assert.equal(calls, 1);
     assert.equal(controller.snapshot().status, "ready");
     assert.deepEqual(sent, []);
+});
+
+test("generates when idle arrives before the stop hook, once, then again after a new answer", async () => {
+    let calls = 0;
+    const { controller, sent } = setup({ generate: async () => { calls++; return output; } });
+    await controller.observe(idle);
+    assert.equal(calls, 0);
+    await controller.markNaturalStop();
+    await controller.markNaturalStop();
+    await controller.observe(idle);
+    assert.equal(calls, 1);
+    await controller.observe(user("Plan the next change."));
+    await controller.observe({ type: "assistant.turn_start", data: {} });
+    await controller.observe(answer("Here is the next plan."));
+    await finish(controller);
+    assert.equal(calls, 2);
+    assert.equal(controller.snapshot().status, "ready");
+    assert.deepEqual(sent, []);
+});
+
+test("restart recovery regenerates a completed exchange once and new completion uses fresh context", async () => {
+    const contexts = [];
+    let events = completedHistory;
+    const { controller, sent } = setup({
+        readContext: async () => events,
+        generate: async (context) => { contexts.push(context); return output; },
+    });
+    await controller.recover();
+    await controller.recover();
+    assert.equal(controller.snapshot().status, "ready");
+    assert.equal(contexts.length, 1);
+    assert.equal(contexts[0].at(-1).content, completedHistory[2].data.content);
+    await controller.observe(user("A new question", { messageId: "new-request" }));
+    events = [user("A new question", { messageId: "new-request" }),
+        answer("A fresh answer", { originatingMessageId: "new-request" })];
+    await controller.observe(events[1]);
+    await finish(controller);
+    assert.equal(contexts.length, 2);
+    assert.equal(contexts[1].at(-1).content, "A fresh answer");
+    assert.equal(controller.snapshot().status, "ready");
+    assert.deepEqual(sent, []);
+});
+
+test("restart recovery rejects incomplete, aborted, errored, child and tool-only history", async () => {
+    for (const events of [
+        [],
+        completedHistory.slice(0, -1),
+        [...completedHistory, user("Not answered")],
+        [...completedHistory, { type: "abort", data: {} }],
+        [...completedHistory, { type: "session.error", data: {} }],
+        [...completedHistory, { type: "assistant.turn_start", data: {} }],
+        completedHistory.map((event) => ({ ...event, agentId: "child" })),
+        completedHistory.map((event) => ({ ...event, checkpoint: true })),
+        [...completedHistory.slice(0, -2), answer("Still working", { phase: "commentary" }), turnEnd],
+        [...completedHistory.slice(0, -2), answer("", { toolRequests: [{ name: "ask_user" }] }), turnEnd],
+        [...completedHistory.slice(0, -1), { ...turnEnd, data: { turnId: "another-turn" } }],
+    ]) {
+        let calls = 0;
+        const { controller } = setup({
+            readContext: async () => events,
+            generate: async () => { calls++; return output; },
+        });
+        await controller.recover();
+        assert.equal(calls, 0, JSON.stringify(events));
+        assert.equal(controller.snapshot().canRegenerate, false);
+    }
+});
+
+test("restart recovery checks activity before and after history and yields to newer work", async () => {
+    for (const scenario of ["active", "abortable", "became-active", "new-event", "disabled", "disposed"]) {
+        let checks = 0;
+        let calls = 0;
+        const { controller } = setup({
+            readActivity: async () => ({
+                hasActiveWork: scenario === "active" || (scenario === "became-active" && ++checks > 1),
+                abortable: scenario === "abortable",
+                mode: "interactive",
+            }),
+            readContext: async () => {
+                if (scenario === "new-event") await controller.observe(user("New work"));
+                if (scenario === "disabled") controller.setEnabled(false);
+                if (scenario === "disposed") controller.dispose();
+                return completedHistory;
+            },
+            generate: async () => { calls++; return output; },
+        });
+        await controller.recover();
+        assert.equal(calls, 0, scenario);
+    }
+});
+
+test("restart recovery surfaces unavailable history instead of silently showing an empty success", async () => {
+    const { controller, notices } = setup({
+        readContext: async () => { throw new Error("History unavailable"); },
+    });
+    await controller.recover();
+    assert.equal(controller.snapshot().status, "error");
+    assert.match(controller.snapshot().message, /recovery unavailable: History unavailable/);
+    assert.equal(notices.length, 1);
+});
+
+test("a restart during an active answer recovers at idle if its stop hook was missed", async () => {
+    let active = true;
+    const { controller, sent } = setup({
+        readActivity: async () => ({ hasActiveWork: active, abortable: active, mode: "interactive" }),
+        readContext: async () => completedHistory,
+    });
+    await controller.recover();
+    assert.equal(controller.snapshot().status, "waiting");
+    active = false;
+    await controller.observe(idle);
+    assert.equal(controller.snapshot().status, "ready");
+    assert.deepEqual(sent, []);
+});
+
+test("restart recovery requires task_complete for an Autopilot exchange", async () => {
+    for (const completed of [false, true]) {
+        const events = completedHistory.map((event) => event.type === "assistant.turn_start" ?
+            { ...event, data: { ...event.data, agentMode: "autopilot" } } : event);
+        if (completed) events.push({ type: "session.task_complete", data: {} });
+        const { controller } = setup({ readContext: async () => events });
+        await controller.recover();
+        assert.equal(controller.snapshot().status, completed ? "ready" : "waiting");
+    }
+});
+
+test("recovery history includes terminal boundaries and uncompleted newer messages", async () => {
+    let request;
+    const events = [...completedHistory, user("New work"), answer("Calling a tool", { toolRequests: [{}] })];
+    const result = await readConversationEvents(async (input) => {
+        request = input;
+        return { events, hasMore: false };
+    }, undefined, { includeLifecycle: true });
+    assert.deepEqual(result, events);
+    assert.ok(request.types.includes("abort"));
+    assert.ok(request.types.includes("assistant.turn_end"));
+    assert.ok(request.types.includes("session.task_complete"));
+    assert.equal(request.agentScope, "primary");
 });
 
 test("autopilot continuation idle is not completion; task_complete is", async () => {

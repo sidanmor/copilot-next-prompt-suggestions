@@ -10,8 +10,30 @@ let controller;
 let autoOpen = true;
 let opened = false;
 
-async function openPanel() {
+async function openPanel(session) {
     await session.rpc.canvas.open({ canvasId, instanceId, input: {} });
+}
+
+function initializeController(session) {
+    controller ??= new SuggestionController({
+        sessionId: session.sessionId,
+        readContext: (signal, options) => readConversationEvents(
+            (input) => session.rpc.eventLog.read(input), signal, options),
+        readActivity: async () => {
+            const [activity, mode] = await Promise.all([session.rpc.metadata.activity(), session.rpc.mode.get()]);
+            return { ...activity, mode };
+        },
+        generate: generateSuggestions,
+        send: (prompt) => session.send({ prompt }),
+        notify: (message) => session.log(message, { level: "warning" }),
+        onReady: async () => {
+            if (autoOpen && !opened) {
+                opened = true;
+                await openPanel(session);
+            }
+        },
+    });
+    return controller;
 }
 
 const canvas = createCanvas({
@@ -25,8 +47,9 @@ const canvas = createCanvas({
         inputSchema: { type: "object", properties: {}, additionalProperties: false },
         handler: () => controller.snapshot(),
     }],
-    open: async ({ instanceId: panelId, sessionId }) => {
+    open: async ({ instanceId: panelId, sessionId, session }) => {
         if (sessionId !== session.sessionId) throw new Error("This panel belongs to a different conversation.");
+        const controller = initializeController(session);
         opened = true;
         if (!servers.has(panelId)) {
             const pending = startSuggestionServer({ controller });
@@ -50,14 +73,17 @@ const session = await joinSession({
     canvases: { definitions: [canvas] },
     hooks: { handlers: {
         onUserPromptSubmitted: () => { controller?.invalidate(); },
-        onAgentStop: () => { controller?.markNaturalStop(); },
+        onAgentStop: () => {
+            void controller?.markNaturalStop().catch((error) =>
+                session.log(`Next prompt suggestions: ${error.message}`, { level: "error" }));
+        },
     } },
     interaction: { commands: [{
         name: "next-prompts",
         description: "Next prompt suggestions: open, on, off, or status.",
         handler: async ({ args }) => {
             const action = args.trim().toLowerCase() || "open";
-            if (action === "open") return openPanel();
+            if (action === "open") return openPanel(session);
             if (action === "on" || action === "off") controller.setEnabled(action === "on");
             else if (action !== "status") {
                 await session.log("Usage: /next-prompts open|on|off|status");
@@ -75,20 +101,7 @@ const session = await joinSession({
     }] },
 });
 
-controller = new SuggestionController({
-    sessionId: session.sessionId,
-    readContext: (signal) => readConversationEvents(
-        (input) => session.rpc.eventLog.read(input), signal),
-    generate: generateSuggestions,
-    send: (prompt) => session.send({ prompt }),
-    notify: (message) => session.log(message, { level: "warning" }),
-    onReady: async () => {
-        if (autoOpen && !opened) {
-            opened = true;
-            await openPanel();
-        }
-    },
-});
+initializeController(session);
 
 for (const type of ["user.message", "assistant.turn_start", "assistant.message", "session.idle",
     "session.autopilot_stopped", "session.error"]) {
@@ -98,3 +111,6 @@ for (const type of ["user.message", "assistant.turn_start", "assistant.message",
     });
 }
 session.on("session.shutdown", () => { controller.dispose(); });
+// Do not block extension registration while reading history or running inference.
+void controller.recover().catch((error) =>
+    session.log(`Next prompt suggestions recovery: ${error.message}`, { level: "error" }));

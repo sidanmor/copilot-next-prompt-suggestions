@@ -114,6 +114,10 @@ Commands inside Copilot:
 
 Manual generation remains available after completion even when automatic
 suggestions are off. Session settings and cards reset when extensions reload.
+On restart, the plugin regenerates suggestions from the latest completed exchange
+when the session is idle. It skips unfinished, aborted, and errored exchanges;
+Autopilot recovery requires a recorded task completion. Recovery consumes an
+isolated model call, just like normal suggestion generation, and never sends a prompt.
 Closing the panel suppresses automatic reopening until reload; the open command
 still works.
 

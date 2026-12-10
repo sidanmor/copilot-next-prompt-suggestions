@@ -31,24 +31,49 @@ function requestForAnswer(messages) {
         (!answer.data.originatingMessageId || event.data.messageId === answer.data.originatingMessageId));
 }
 
-export async function readConversationEvents(read, signal) {
+const recoveryTypes = ["user.message", "assistant.message", "assistant.turn_start", "assistant.turn_end",
+    "abort", "session.error", "session.task_complete"];
+
+function isPrimary(event) {
+    return !event.agentId && !event.checkpoint;
+}
+
+export async function readConversationEvents(read, signal, { includeLifecycle = false } = {}) {
     const messages = [];
     let cursor;
     for (;;) {
         signal?.throwIfAborted();
         const page = await read({
             direction: "backward", view: "history", max: 30,
-            types: ["user.message", "assistant.message"], agentScope: "primary",
+            types: includeLifecycle ? recoveryTypes : ["user.message", "assistant.message"], agentScope: "primary",
             includeEphemeral: false,
             ...(cursor === undefined ? {} : { cursor }),
         });
         signal?.throwIfAborted();
         if (page.cursorStatus === "expired") throw new Error("Conversation history changed while reading suggestions context.");
-        messages.unshift(...page.events.filter(isConversationMessage));
-        if (!page.hasMore || (messages.length >= 8 && requestForAnswer(messages))) return messages;
+        messages.unshift(...page.events.filter(includeLifecycle ? isPrimary : isConversationMessage));
+        const conversation = includeLifecycle ? messages.filter(isConversationMessage) : messages;
+        if (!page.hasMore || (conversation.length >= 8 && requestForAnswer(conversation))) return messages;
         if (!page.cursor || page.cursor === cursor) throw new Error("Conversation history did not advance to an older page.");
         cursor = page.cursor;
     }
+}
+
+function hasCompletedExchange(events, mode) {
+    const history = events.filter((event) => isPrimary(event) && recoveryTypes.includes(event.type) &&
+        (event.type !== "user.message" || !event.data.source || event.data.source === "user"));
+    const terminal = history.at(-1);
+    if (!["assistant.turn_end", "session.task_complete"].includes(terminal?.type)) return false;
+    const lastMessage = history.findLast((event) => !["assistant.turn_end", "session.task_complete"].includes(event.type));
+    if (!lastMessage || lastMessage.type !== "assistant.message" || !isConversationMessage(lastMessage)) return false;
+    if (terminal.type === "assistant.turn_end" && terminal.data.turnId && lastMessage.data.turnId &&
+        terminal.data.turnId !== lastMessage.data.turnId) return false;
+    const requestIndex = history.findLastIndex((event) => event.type === "user.message");
+    if (requestIndex < 0 || !isConversationMessage(history[requestIndex])) return false;
+    const lastStart = history.findLast((event) => event.type === "assistant.turn_start");
+    if ((lastStart?.data.agentMode || mode) === "autopilot" &&
+        !history.slice(requestIndex + 1).some((event) => event.type === "session.task_complete")) return false;
+    return true;
 }
 
 export function conversationContext(events) {
@@ -104,9 +129,10 @@ export function parseSuggestions(value, { allowDuplicates = false } = {}) {
 }
 
 export class SuggestionController {
-    constructor({ sessionId, readContext, generate, send, notify, onReady = async () => {} }) {
+    constructor({ sessionId, readContext, readActivity, generate, send, notify, onReady = async () => {} }) {
         this.sessionId = sessionId;
         this.readContext = readContext;
+        this.readActivity = readActivity;
         this.generate = generate;
         this.send = send;
         this.notify = notify;
@@ -114,6 +140,7 @@ export class SuggestionController {
         this.enabled = true;
         this.busy = true;
         this.naturalStop = false;
+        this.idle = undefined;
         this.completed = false;
         this.epoch = 0;
         this.revision = 0;
@@ -152,6 +179,7 @@ export class SuggestionController {
         this.abort?.abort();
         this.busy = true;
         this.naturalStop = false;
+        this.idle = undefined;
         this.completed = false;
         this.context = undefined;
         this.update(this.enabled ? "waiting" : "disabled",
@@ -166,8 +194,34 @@ export class SuggestionController {
             "Suggestions will appear after the next completed answer." : "Automatic suggestions are off.");
     }
 
-    markNaturalStop() {
+    async recover() {
+        if (this.completed || this.recovering || this.epoch !== 0) return;
+        this.recovering = true;
+        const epoch = this.epoch;
+        const abort = new AbortController();
+        this.abort = abort;
+        try {
+            const activity = await this.readActivity();
+            if (epoch !== this.epoch || activity.hasActiveWork || activity.abortable) return;
+            const events = await this.readContext(abort.signal, { includeLifecycle: true });
+            if (epoch !== this.epoch || !hasCompletedExchange(events, activity.mode)) return;
+            const current = await this.readActivity();
+            if (epoch !== this.epoch || this.completed || current.hasActiveWork || current.abortable || !this.enabled) return;
+            this.context = conversationContext(events);
+            await this.complete();
+        } catch (error) {
+            if (epoch !== this.epoch) return;
+            this.update("error", `Suggestions recovery unavailable: ${error.message}`);
+            await this.notify(this.message);
+        } finally {
+            if (this.abort === abort) this.abort = undefined;
+            this.recovering = false;
+        }
+    }
+
+    async markNaturalStop() {
         this.naturalStop = true;
+        if (this.idle && this.idle.mode !== "autopilot") await this.complete();
     }
 
     async observe(event) {
@@ -186,8 +240,10 @@ export class SuggestionController {
             if (event.data.aborted) {
                 this.invalidate();
                 this.update("waiting", "The turn was stopped. Suggestions were cleared.");
-            } else if (event.data.mode !== "autopilot" && this.naturalStop) {
-                await this.complete();
+            } else {
+                this.idle = event.data;
+                if (event.data.mode !== "autopilot" && this.naturalStop) await this.complete();
+                else if (this.epoch === 0) await this.recover();
             }
         } else if (event.type === "session.autopilot_stopped") {
             if (event.data.requestId && this.requestId && event.data.requestId !== this.requestId) return;
